@@ -1,0 +1,73 @@
+/* *************************************************** */
+/*                                                     */
+/*                                                     */
+/*   checker.c                                         */
+/*                                                     */
+/*   By: Haziel_0_0_ <hazcancino@gmail.com>            */
+/*                                                     */
+/*   Created: 2023/12/12 20:21:00 by Haziel            */
+/*   Updated: 2023/12/13 11:14:54 by Haziel            */
+/*                                                     */
+/* *************************************************** */
+
+#include "../includes/minishell.h"
+
+char	**delete_open_file(char **cmd, int i, t_data *data)
+{
+	char	**new_cmd;
+	int		size_cmd;
+	int		original_index;
+	int		new_index;
+
+	original_index = 0;
+	new_index = 0;
+	size_cmd = split_size(cmd);
+	new_cmd = ft_calloc(size_cmd - 1, sizeof(char *));
+	if (!new_cmd)
+		return (NULL);
+	while (original_index < size_cmd)
+	{
+		if (original_index == i || original_index == i + 1)
+		{
+			original_index++;
+			continue ;
+		}
+		new_cmd[new_index] = ft_strdup(cmd[original_index++]);
+		if (!new_cmd[new_index++])
+			return (NULL);
+	}
+	free_split(data->split[data->i]);
+	data->split[data->i] = new_cmd;
+	return (new_cmd);
+}
+
+/**
+ * cmd => {"echo", "bonjour", ">", "file", ">", "file2", ">"}
+ * {"echo", "bonjour", ">", "file"}
+ * @param data
+ * @return int
+ */
+int	redirection(t_data *data)
+{
+	int	i;
+
+	i = 0;
+	if (check_redir_sign(data->cmd))
+		return (2);
+	while (data->cmd[i])
+	{
+		if (is_redir_sign(data->cmd[i], ">", 1))
+			data->cmd = redirect_add(data->cmd[i + 1], data->cmd, i, data);
+		else if (is_redir_sign(data->cmd[i], ">>", 2))
+			data->cmd = redirect_append(data->cmd[i + 1], data->cmd, i, data);
+		else if (is_redir_sign(data->cmd[i], "<", 1))
+			data->cmd = redirect_input(data->cmd[i + 1], data->cmd, i, data);
+		else if (is_redir_sign(data->cmd[i], "<<", 2))
+			data->cmd = redirect_heredoc(data, i);
+		else
+			i++;
+		if (!data->cmd)
+			return (data->exit_code);
+	}
+	return (0);
+}
